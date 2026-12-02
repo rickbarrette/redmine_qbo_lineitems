@@ -15,12 +15,18 @@ function updateLineItemTotals() {
       return; 
     }
 
+    // Rows without a total (e.g. other plugins' forms built from these rows) have nothing to add up
+    let lineTotal = row.querySelector(".line-total");
+    if (!lineTotal) {
+      return;
+    }
+
     let qty = parseFloat(row.querySelector(".qty-field")?.value || 0);
     let price = parseFloat(row.querySelector(".price-field")?.value || 0);
 
     let total = qty * price;
 
-    row.querySelector(".line-total").textContent =
+    lineTotal.textContent =
       total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 
     grandTotal += total;

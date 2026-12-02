@@ -15,20 +15,21 @@
         classes: { "ui-autocomplete": "line-item-suggestions" },
         position: { my: "left top", at: "left bottom", collision: "flipfit" },
 
+        // Other plugins can point a description field at their own search with data-autocomplete-url. It answers
+        // with the same fields as redmine_qbo's item search, plus optional ones: value (the text put in the field,
+        // when it isn't the description) and note (a line shown under the suggestion). Every field is also passed
+        // on with the lineitem:select event.
         source: function(request, response) {
-          $.getJSON("/items/autocomplete", { q: request.term })
+          let url = $(this.element).data("autocomplete-url") || "/items/autocomplete";
+          $.getJSON(url, { q: request.term })
             .done(function(data) {
 
               response(data.map(function(item) {
-                return {
-                  label: item.description,
-                  value: item.description,
-                  id: item.id,
-                  name: item.name,
-                  sku: item.sku,
-                  description: item.description,
+                return $.extend({}, item, {
+                  label: item.value || item.description,
+                  value: item.value || item.description,
                   price: item.price || 0
-                };
+                });
               }));
 
             })
@@ -43,15 +44,18 @@
           let row = $input.closest(".line-item");
 
           // set description into input
-          $input.val(ui.item.description);
+          $input.val(ui.item.value);
 
-          row.find(".item-id-field").val(ui.item.id);
+          row.find(".item-id-field").val(ui.item.id || "");
 
           if (ui.item.price !== undefined && row.find(".price-field").length) {
             row.find(".price-field").val(ui.item.price);
           }
 
           updateLineItemTotals();
+
+          // Lets other plugins' forms fill in their own fields from the suggestion
+          $input.trigger("lineitem:select", [ui.item]);
 
           return false;
         },
@@ -73,7 +77,12 @@
         if (item.sku) {
           $("<div>").addClass("item-sku").text(item.sku).appendTo($box);
         }
-        $("<div>").addClass("item-description").text(item.description || "").appendTo($box);
+        if (item.description) {
+          $("<div>").addClass("item-description").text(item.description).appendTo($box);
+        }
+        if (item.note) {
+          $("<div>").addClass("item-note").text(item.note).appendTo($box);
+        }
 
         return $("<li>").append($box).appendTo(ul);
       };

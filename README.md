@@ -21,6 +21,7 @@ This plugin allows **billable line items** to be attached to a Redmine issue. Wh
 | --- | --- | --- |
 | 2026.3.8+ | 6.1.x | 2026.3.9+ |
 | 2026.11.1+ | 7.0.x | 2026.11.2+ (generic QuickBooks custom fields) |
+| 2026.12.0+ | 7.0.x | 2026.11.2+ (other plugins can reuse the line item rows) |
 | 2026.11.0 | 7.0.x | 2026.11.0+ (it holds the product/service list, accounts and estimate writing) |
 
 ---
@@ -113,6 +114,19 @@ Items and accounts moved to redmine_qbo (2026.11.0). Update redmine_qbo and run 
     
 3.  **Generate Estimate:** When the work is complete, change the issue status to a state marked as **closed** in Redmine. The plugin will then trigger the creation of a new estimate in **QuickBooks Online**.
     
+
+---
+
+## Using the line item rows in other plugins
+
+The line item scripts load on every page, so another plugin's form can reuse the rows (adding a row, removing one, a new row after the last one is filled in, and suggestions as you type). Use the same markup as `app/views/line_items/_issue_form.html.erb`: a `data-nested-form` wrapper, `.line-item` rows and a `.line-item-description` field, with an `.item-id-field` in the row for the picked product/service. Rows without a `.line-total` cell are left out of the totals.
+
+| Hook | What it does |
+| --- | --- |
+| `data-autocomplete-url` on a `.line-item-description` field | Suggests from that URL instead of redmine_qbo's item search (`/items/autocomplete`). It gets `q` and answers with a JSON list of the same fields, plus optional `value` (the text put in the field, when it isn't the description) and `note` (a line shown under the suggestion). |
+| `lineitem:select` jQuery event on the field | Fires when a suggestion is picked, with every field of the suggestion, so the form can fill in its own fields. |
+
+redmine_qbo_purchase_requests uses both for its request form.
 
 ---
 

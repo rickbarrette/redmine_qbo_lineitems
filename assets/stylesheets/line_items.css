@@ -273,6 +273,12 @@ table.list.line-items-table td:nth-child(n+2) {
   color: #999;
 }
 
+/* An optional line from another plugin's search, e.g. how many are already requested */
+.item-note {
+  font-size: 0.75em;
+  color: #b35900;
+}
+
 /* Phones and narrow windows: Redmine's page wrapper hides what sticks out sideways but can still be scrolled
    sideways by the browser (bringing a field or list into view), with no way to swipe it back. Clipping
    instead keeps it in place. */

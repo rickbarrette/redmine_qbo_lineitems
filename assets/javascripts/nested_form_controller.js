@@ -138,6 +138,10 @@ document.addEventListener("blur", function (e) {
   // Prevent duplicate firing
   if (row.dataset.autoAdded === "true") return;
 
+  // Leaving the form (e.g. pressing its Save button): no new row. Adding one would push the button down while it's
+  // being clicked, and the click would miss.
+  if (e.relatedTarget && !wrapper.contains(e.relatedTarget)) return;
+
   // If TAB, ensure user is leaving the row entirely
   if (lastKeyWasTab) {
     const next = document.activeElement;

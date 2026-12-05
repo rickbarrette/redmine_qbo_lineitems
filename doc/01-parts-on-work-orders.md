@@ -2,8 +2,6 @@
 
 Parts and other extras that come up during a job, and weren't on the estimate, are added to the work order as **line items**. When the work order is closed, they're sent to QuickBooks as a new estimate, ready to go on the invoice.
 
-Any part needed after work begins goes on the work order this way. Sales prices it per [Pricing](sop:Pricing) and orders it with the work order's PO number, `W` + the work order number ([Incidental Parts](sop:Work%20Orders#7.%20Incidental%20Parts)).
-
 ## Adding line items
 
 1. Edit the work order.
@@ -22,6 +20,6 @@ Line items added later and closed again make another estimate, so nothing is bil
 
 ## Getting them on the invoice
 
-On the invoice, use [Import time & estimates](doc:qbo/invoices#importing-time-and-estimates) and tick the estimate. It lands right after the time for the same work order, without the *Added from* line.
+On the invoice, use [Import time & estimates](doc:qbo/invoices#importing-time-and-estimates) and tick the estimate.
 
 Once it's on an invoice, the estimate is locked like any billed estimate.

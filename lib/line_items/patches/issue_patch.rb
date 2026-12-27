@@ -20,11 +20,16 @@ module LineItems
         after_commit :enqueue_line_items_billing, on: :update
 
         def enqueue_line_items_billing
-          return unless closed?
+          enqueue_unbilled_line_items if closed?
+        end
+
+        # Queues billing for the line items not billed yet, whether or not the issue is closed. True when there are any.
+        def enqueue_unbilled_line_items
           return unless line_items.where(billed: [false, nil]).exists?
 
           Rails.logger.info "[LineItems::IssuePatch] Enqueuing line item billing for issue ##{id}"
           BillLineItemsJob.perform_later(id)
+          true
         end
         # New rows left blank are dropped. Existing lines are never dropped for a missing description: a change
         # that leaves it out (e.g. an API call sending only the quantity) applies, and clearing it fails validation.

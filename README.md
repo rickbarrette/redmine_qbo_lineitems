@@ -35,6 +35,8 @@ A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index
 *   **Billable Line Items:** Attach billable products or services directly to any Redmine issue.
     
 *   **Automated Estimate Creation:** Automatically generates a **QuickBooks Online Estimate** when an issue is closed, streamlining the billing workflow.
+
+*   **Partial Billing:** redmine_qbo's **Bill Now** on an open issue bills its line items so far to an estimate. Billed lines are marked and locked, so closing the issue only bills the ones added since. Needs redmine_qbo 2026.12.30+ (the `:qbo_bill_issue` hook).
     
 
 ### Why Estimates?

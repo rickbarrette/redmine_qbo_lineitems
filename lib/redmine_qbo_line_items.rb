@@ -20,6 +20,7 @@ module RedmineQboLineItems
       # Hooks
       LineItems::Hooks::ViewHookListener
       LineItems::Hooks::DocsHookListener
+      LineItems::Hooks::BillingHookListener
     end
   end
 end

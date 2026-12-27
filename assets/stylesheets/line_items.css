@@ -244,6 +244,14 @@ table.list.line-items-table td:nth-child(n+2) {
   pointer-events: none;
 }
 
+/* On the issue page it follows the description instead of sitting in the cell's corner */
+.line-items-table:not(.line-items-editor) .line-item-billed-badge {
+  position: static;
+  display: inline-block;
+  margin-left: 6px;
+  pointer-events: auto;
+}
+
 /* Item suggestions: no wider than the screen, long descriptions wrap */
 .ui-autocomplete.line-item-suggestions {
   max-width: calc(100vw - 16px);

@@ -18,6 +18,12 @@ The line items that haven't been billed yet become a new QuickBooks estimate for
 
 Line items added later and closed again make another estimate, so nothing is billed twice.
 
+## Billing before the work order is closed
+
+**Bill Now** on the work order bills what's on it so far: its time, and the line items that aren't marked **Billed** yet. The estimate's first line ends with how far along the job is, e.g. *(Partial @ 40%)*.
+
+Those line items are marked **Billed**. Closing the work order later only sends the ones added since.
+
 ## Getting them on the invoice
 
 On the invoice, use [Import time & estimates](doc:qbo/invoices#importing-time-and-estimates) and tick the estimate.

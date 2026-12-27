@@ -28,7 +28,8 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
     add_line(@issue, 'Old line', 1, 10, billed: true)
     RedmineQboBilling::IssueValues.stubs(:values_for).with([@issue]).returns('2' => { '1' => VIN_TEXT, '9' => 'x' }, '3' => { '1' => '' })
 
-    memo = "Added from: #{@issue.tracker} #1: #{@issue.subject}"
+    @issue.update_columns(done_ratio: 40)
+    memo = "Added from: #{@issue.tracker} #1: #{@issue.subject} (Partial @ 40%)"
     RedmineQboBilling::EstimateWriter.expects(:create_estimate).with do |customer:, lines:, private_note:, custom_fields:|
       assert_equal @customer, customer
       assert_equal memo, private_note
@@ -47,6 +48,30 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
   end
 
   VIN_TEXT = '1C4HJXFG0JW123456'
+
+  def test_closing_after_partial_billing_bills_only_the_new_lines
+    add_line(@issue, 'Brake pads')
+    billed = []
+    RedmineQboBilling::EstimateWriter.stubs(:create_estimate).with { |lines:, **| billed << lines.map { |l| l[:description] } }
+                                     .returns(@estimate)
+    BillLineItemsJob.perform_now(@issue.id)
+    add_line(@issue, 'Rotor')
+    @issue.update_columns(status_id: 5)
+    BillLineItemsJob.perform_now(@issue.id)
+    BillLineItemsJob.perform_now(@issue.id)
+
+    name = "Added from: #{@issue.tracker} #1: #{@issue.subject}"
+    assert_equal [["#{name} (Partial @ #{@issue.done_ratio}%)", 'Brake pads'], [name, 'Rotor']], billed
+  end
+
+  def test_a_line_added_while_billing_stays_unbilled
+    first = add_line(@issue)
+    late = nil
+    RedmineQboBilling::EstimateWriter.expects(:create_estimate).with { late = add_line(@issue, 'Late line') }.returns(@estimate)
+    BillLineItemsJob.perform_now(@issue.id)
+    assert first.reload.billed?
+    assert_not late.reload.billed?
+  end
 
   def test_older_jobs_pass_the_issue
     add_line(@issue)

@@ -150,6 +150,30 @@ class LineItemPagesTest < Redmine::IntegrationTest
     end
   end
 
+  # Bill Now (redmine_qbo) on an open issue; no employee is needed for line items
+  def test_bill_now_bills_the_unbilled_lines
+    @issue.update_columns(customer_id: create_customer.id, assigned_to_id: nil)
+    Qbo.new(realm_id: '1').save!(validate: false) unless Qbo.exists?
+    Role.find(1).add_permission!(:bill_issues)
+    line = add_line(@issue)
+    login(:view_line_items)
+    assert_enqueued_with(job: BillLineItemsJob, args: [1]) { post '/bill/1' }
+    assert_redirected_to '/issues/1'
+    assert_match 'Jane Customer', flash[:notice]
+
+    line.update_columns(billed: true)
+    assert_no_enqueued_jobs(only: BillLineItemsJob) { post '/bill/1' }
+    assert_equal I18n.t(:notice_billing_error_no_employee), flash[:error]
+  end
+
+  def test_issue_page_marks_billed_lines
+    add_line(@issue, 'Billed line', 1, 10, billed: true)
+    add_line(@issue)
+    login(:view_line_items)
+    get '/issues/1'
+    assert_select 'table.line-items-table .line-item-billed-badge', 1
+  end
+
   def test_item_search_needs_add_or_edit
     login(:view_line_items)
     get '/items/autocomplete', params: { q: 'brake' }

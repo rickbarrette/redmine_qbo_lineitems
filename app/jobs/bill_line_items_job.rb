@@ -13,7 +13,7 @@ class BillLineItemsJob < ActiveJob::Base
   retry_on StandardError, wait: 5.minutes, attempts: 5
 
   # Creates an estimate for a line items attached to an issue, and then marking those entries as billed in Redmine.
-  # This job is typically triggered after an issue is closed.
+  # Triggered when an issue is closed, or by Bill Now while it's still open (partial billing).
   # Takes an issue id (jobs queued by older versions pass the Issue itself, which still works)
   def perform(issue_or_id)
     issue = issue_or_id.is_a?(Issue) ? issue_or_id : Issue.find_by(id: issue_or_id)
@@ -21,13 +21,14 @@ class BillLineItemsJob < ActiveJob::Base
 
     log "Starting billing for issue ##{issue.id}"
     issue.with_lock do
-      unbilled_entries = issue.line_items.where(billed: [false, nil]).lock
+      unbilled_entries = issue.line_items.where(billed: [false, nil]).lock.to_a
       return if unbilled_entries.blank?
 
       create_estimate(issue, unbilled_entries)
 
-      # Only mark billed AFTER successful QBO creation
-      unbilled_entries.update_all(billed: true)
+      # Only mark billed AFTER successful QBO creation, and only the lines on the estimate: one added to the
+      # issue meanwhile is left for the next billing
+      LineItem.where(id: unbilled_entries.map(&:id)).update_all(billed: true)
     end
 
     log "Completed billing of for issue ##{issue.id}"
@@ -46,6 +47,8 @@ class BillLineItemsJob < ActiveJob::Base
   def create_estimate(issue, unbilled_entries)
     log "Creating estimate in QBO for #{issue.customer.name} from issue ##{issue.id}"
     memo = "Added from: #{issue.tracker} ##{issue.id}: #{issue.subject}"
+    # As on redmine_qbo's time activities
+    memo += " (Partial @ #{issue.done_ratio}%)" unless issue.closed?
 
     lines = [{ description: memo }]
     unbilled_entries.each do |entry|

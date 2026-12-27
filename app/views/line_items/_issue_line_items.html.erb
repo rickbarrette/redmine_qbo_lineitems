@@ -24,7 +24,13 @@
           <% total += line_total %>
 
           <tr>
-            <td data-label="<%= t :label_description %>"><%= h item.description %></td>
+            <td data-label="<%= t :label_description %>">
+              <%= h item.description %>
+              <%# For staff, not customers on a share link %>
+              <% if item.billed? && User.current.logged? %>
+                <span class="line-item-billed-badge" title="<%= l(:text_line_item_billed) %>"><%= l(:label_billed) %></span>
+              <% end %>
+            </td>
             <td data-label="<%= t :label_qty %>"><%= item.quantity %></td>
             <td data-label="<%= t :label_price %>"><%= number_to_currency(item.unit_price) %></td>
             <td data-label="<%= t :label_total %>"><%= number_to_currency(line_total) %></td>

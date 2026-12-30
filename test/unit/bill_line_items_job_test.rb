@@ -18,7 +18,7 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
     @issue = Issue.find(1)
     @issue.update_columns(customer_id: @customer.id)
     Qbo.stubs(:update_time_stamp)
-    @estimate = Struct.new(:doc_number).new('1068')
+    @estimate = Struct.new(:id, :doc_number).new('9498', '1068')
   end
 
   def test_bills_unbilled_lines_to_an_estimate
@@ -120,6 +120,21 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
     LineItem.where(id: line.id).update_all(billed: false, updated_at: 1.minute.from_now)
     BillLineItemsJob.perform_now(@issue.id)
     assert_equal 2, ids.uniq.size
+  end
+
+  def test_the_estimate_needs_no_follow_up
+    add_line(@issue)
+    RedmineQboBilling::EstimateWriter.stubs(:create_estimate).returns(@estimate)
+    RedmineQboBilling::EstimateFollowUps.expects(:skip).with('9498')
+    BillLineItemsJob.perform_now(@issue.id)
+  end
+
+  def test_billed_even_when_the_follow_up_cannot_be_skipped
+    line = add_line(@issue)
+    RedmineQboBilling::EstimateWriter.stubs(:create_estimate).returns(@estimate)
+    RedmineQboBilling::EstimateFollowUps.stubs(:skip).raises(StandardError, 'database is down')
+    BillLineItemsJob.perform_now(@issue.id)
+    assert line.reload.billed?
   end
 
   def test_the_form_cannot_mark_lines_billed

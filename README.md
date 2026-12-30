@@ -38,6 +38,8 @@ A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index
 *   **Automated Estimate Creation:** Automatically generates a **QuickBooks Online Estimate** when an issue is closed, streamlining the billing workflow.
 
 *   **Partial Billing:** redmine_qbo's **Bill Now** on an open issue bills its line items so far to an estimate. Billed lines are marked and locked, so closing the issue only bills the ones added since. Needs redmine_qbo 2026.12.30+ (the `:qbo_bill_issue` hook).
+
+*   **No Follow-ups:** These estimates stay off redmine_qbo's list of estimates to follow up, however long the job runs. Needs a redmine_qbo with `EstimateFollowUps.skip` (after 2026.12.35).
     
 
 ### Why Estimates?

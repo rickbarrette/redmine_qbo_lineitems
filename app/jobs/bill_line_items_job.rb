@@ -70,6 +70,17 @@ class BillLineItemsJob < ActiveJob::Base
                                                                   custom_fields: custom_fields,
                                                                   request_id: request_id(issue, unbilled_entries))
     log "Created estimate ##{estimate.doc_number}"
+    skip_follow_up(estimate)
+  end
+
+  # The work is already being done, so there's no answer to chase: on a long job the estimate stays pending until the
+  # invoice. The estimate is in QuickBooks by now, so a failure here never fails the billing.
+  def skip_follow_up(estimate)
+    follow_ups = RedmineQboBilling::EstimateFollowUps
+    # Older versions of redmine_qbo can't skip one
+    follow_ups.skip(estimate.id) if follow_ups.respond_to?(:skip)
+  rescue StandardError => e
+    log "Could not take estimate ##{estimate.doc_number} off the follow-ups: #{e.message}"
   end
 
   # Repeated by a retry of the same unchanged lines on the same day, so an estimate whose answer was lost isn't made

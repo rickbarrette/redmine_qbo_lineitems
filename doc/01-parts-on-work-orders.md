@@ -14,6 +14,7 @@ The line items that haven't been billed yet become a new QuickBooks estimate for
 
 * Its first line reads *Added from: Install #116: …*, naming the work order.
 * Custom fields such as the VIN and mileage are filled in from the work order.
+* It isn't flagged **Follow up**, since the customer already agreed to the work.
 * The line items are marked **Billed**. A billed line item can't be changed or removed.
 
 Line items added later and closed again make another estimate, so nothing is billed twice.

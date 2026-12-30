@@ -26,6 +26,7 @@ A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index
 | 2026.3.8+ | 6.1.x | 2026.3.9+ |
 | 2026.11.1+ | 7.0.x | 2026.11.2+ (generic QuickBooks custom fields) |
 | 2026.12.0+ | 7.0.x | 2026.11.2+ (other plugins can reuse the line item rows) |
+| 2026.12.3+ | 7.0.x | 2026.12.35+ (a retried billing makes one estimate, and the work order stays free meanwhile) |
 | 2026.11.0 | 7.0.x | 2026.11.0+ (it holds the product/service list, accounts and estimate writing) |
 
 ---

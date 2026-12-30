@@ -74,6 +74,15 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
     assert_not late.reload.billed?
   end
 
+  def test_the_work_order_stays_free_while_quickbooks_answers
+    add_line(@issue, 'Brake pads')
+    before = ActiveRecord::Base.connection.open_transactions
+    RedmineQboBilling::EstimateWriter.stubs(:create_estimate)
+                                     .with { |**| ActiveRecord::Base.connection.open_transactions == before }.returns(@estimate)
+    BillLineItemsJob.perform_now(@issue.id)
+    assert LineItem.where(issue_id: @issue.id).all?(&:billed?)
+  end
+
   def test_older_jobs_pass_the_issue
     add_line(@issue)
     RedmineQboBilling::EstimateWriter.expects(:create_estimate).returns(@estimate)

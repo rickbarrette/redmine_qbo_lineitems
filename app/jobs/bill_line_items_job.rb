@@ -20,25 +20,16 @@ class BillLineItemsJob < ActiveJob::Base
     return unless issue&.customer
 
     log "Starting billing for issue ##{issue.id}"
-    failure = nil
-    issue.with_lock do
-      unbilled_entries = issue.line_items.where(billed: [false, nil]).lock.to_a
+    RedmineQbo::BillingLock.with(issue, 'line items') do
+      unbilled_entries = issue.line_items.where(billed: [false, nil]).to_a
       return if unbilled_entries.blank?
 
-      # Raised after the transaction: rolling it back would also lose a QuickBooks token refreshed meanwhile
-      begin
-        create_estimate(issue, unbilled_entries)
-      rescue StandardError => e
-        failure = e
-        next
-      end
+      create_estimate(issue, unbilled_entries)
 
       # Only mark billed AFTER successful QBO creation, and only the lines on the estimate: one added to the
       # issue meanwhile is left for the next billing
       LineItem.where(id: unbilled_entries.map(&:id)).update_all(billed: true)
     end
-
-    raise failure if failure
 
     log "Completed billing of for issue ##{issue.id}"
     Qbo.update_time_stamp

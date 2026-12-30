@@ -109,7 +109,8 @@ module LineItems
 
           filtered = {}
           attrs.to_h.each do |key, item_attrs|
-            item_attrs = item_attrs.to_h.stringify_keys
+            # Billing sets billed, and the total is worked out from the quantity and price
+            item_attrs = item_attrs.to_h.stringify_keys.except('billed', 'line_total')
             id = item_attrs['id'].to_s.presence
             destroy = ActiveModel::Type::Boolean.new.cast(item_attrs['_destroy'])
 

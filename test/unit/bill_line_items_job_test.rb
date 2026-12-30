@@ -30,7 +30,8 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
 
     @issue.update_columns(done_ratio: 40)
     memo = "Added from: #{@issue.tracker} #1: #{@issue.subject} (Partial @ 40%)"
-    RedmineQboBilling::EstimateWriter.expects(:create_estimate).with do |customer:, lines:, private_note:, custom_fields:|
+    RedmineQboBilling::EstimateWriter.expects(:create_estimate).with do |customer:, lines:, private_note:, custom_fields:, request_id:|
+      assert request_id.dig(:query, :requestid).present?
       assert_equal @customer, customer
       assert_equal memo, private_note
       assert_equal({ '2' => VIN_TEXT }, custom_fields)
@@ -96,5 +97,25 @@ class BillLineItemsJobTest < ActiveSupport::TestCase
     RedmineQboBilling::EstimateWriter.stubs(:create_estimate).raises(StandardError, 'QuickBooks is down')
     assert_enqueued_with(job: BillLineItemsJob) { BillLineItemsJob.perform_now(@issue.id) }
     assert_not line.reload.billed?
+  end
+
+  def test_a_retry_repeats_the_request_id
+    line = add_line(@issue)
+    ids = []
+    RedmineQboBilling::EstimateWriter.stubs(:create_estimate).with { |request_id:, **| ids << request_id }.returns(@estimate)
+    BillLineItemsJob.perform_now(@issue.id)
+    LineItem.where(id: line.id).update_all(billed: false)
+    BillLineItemsJob.perform_now(@issue.id)
+    assert_equal ids.first, ids.last
+
+    LineItem.where(id: line.id).update_all(billed: false, updated_at: 1.minute.from_now)
+    BillLineItemsJob.perform_now(@issue.id)
+    assert_equal 2, ids.uniq.size
+  end
+
+  def test_the_form_cannot_mark_lines_billed
+    User.current = User.find(1)
+    @issue.line_items_attributes = { '0' => { description: 'Pads', quantity: 1, unit_price: 5, billed: '1' } }
+    assert_not @issue.line_items.detect { |l| l.description == 'Pads' }.billed?
   end
 end

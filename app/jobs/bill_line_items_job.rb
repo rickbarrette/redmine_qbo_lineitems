@@ -20,16 +20,25 @@ class BillLineItemsJob < ActiveJob::Base
     return unless issue&.customer
 
     log "Starting billing for issue ##{issue.id}"
+    failure = nil
     issue.with_lock do
       unbilled_entries = issue.line_items.where(billed: [false, nil]).lock.to_a
       return if unbilled_entries.blank?
 
-      create_estimate(issue, unbilled_entries)
+      # Raised after the transaction: rolling it back would also lose a QuickBooks token refreshed meanwhile
+      begin
+        create_estimate(issue, unbilled_entries)
+      rescue StandardError => e
+        failure = e
+        next
+      end
 
       # Only mark billed AFTER successful QBO creation, and only the lines on the estimate: one added to the
       # issue meanwhile is left for the next billing
       LineItem.where(id: unbilled_entries.map(&:id)).update_all(billed: true)
     end
+
+    raise failure if failure
 
     log "Completed billing of for issue ##{issue.id}"
     Qbo.update_time_stamp
@@ -67,8 +76,16 @@ class BillLineItemsJob < ActiveJob::Base
                                                   .transform_values { |by_issue| by_issue[issue.id.to_s] }
                                                   .reject { |_, value| value.blank? }
     estimate = RedmineQboBilling::EstimateWriter.create_estimate(customer: issue.customer, lines: lines, private_note: memo,
-                                                                  custom_fields: custom_fields)
+                                                                  custom_fields: custom_fields,
+                                                                  request_id: request_id(issue, unbilled_entries))
     log "Created estimate ##{estimate.doc_number}"
+  end
+
+  # Repeated by a retry of the same unchanged lines on the same day, so an estimate whose answer was lost isn't made
+  # twice. Lines edited since (e.g. set back to unbilled) get a new one.
+  def request_id(issue, entries)
+    RedmineQbo::RequestId.options('line items', Date.today, issue.id, issue.customer_id,
+                                  entries.sort_by(&:id).map { |e| [e.id, e.quantity, e.unit_price, e.updated_at.to_i] })
   end
 
   def log(msg)

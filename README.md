@@ -26,7 +26,8 @@ A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index
 | 2026.3.8+ | 6.1.x | 2026.3.9+ |
 | 2026.11.1+ | 7.0.x | 2026.11.2+ (generic QuickBooks custom fields) |
 | 2026.12.0+ | 7.0.x | 2026.11.2+ (other plugins can reuse the line item rows) |
-| 2026.12.3+ | 7.0.x | 2026.12.35+ (a retried billing makes one estimate, and the work order stays free meanwhile) |
+| 2026.12.4+ | 7.0.x | 2026.12.36+ (its estimates aren't listed to follow up) |
+| 2026.12.3 | 7.0.x | 2026.12.35+ (a retried billing makes one estimate, and the work order stays free meanwhile) |
 | 2026.11.0 | 7.0.x | 2026.11.0+ (it holds the product/service list, accounts and estimate writing) |
 
 ---
@@ -39,7 +40,7 @@ A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index
 
 *   **Partial Billing:** redmine_qbo's **Bill Now** on an open issue bills its line items so far to an estimate. Billed lines are marked and locked, so closing the issue only bills the ones added since. Needs redmine_qbo 2026.12.30+ (the `:qbo_bill_issue` hook).
 
-*   **No Follow-ups:** These estimates stay off redmine_qbo's list of estimates to follow up, however long the job runs. Needs a redmine_qbo with `EstimateFollowUps.skip` (after 2026.12.35).
+*   **No Follow-ups:** These estimates stay off redmine_qbo's list of estimates to follow up, however long the job runs. Needs redmine_qbo 2026.12.36+.
     
 
 ### Why Estimates?

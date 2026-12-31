@@ -200,6 +200,65 @@ class LineItemTest < ActiveSupport::TestCase
     assert_includes helper.show_detail(JournalDetail.new(property: 'attr', prop_key: 'subject', old_value: 'A', value: 'B'), true), 'Subject'
   end
 
+  # ---- activity page ----
+
+  def line_item_journal(issue = @issue, user_id: 2, created_on: Time.current, notes: nil)
+    journal = Journal.create!(journalized: issue, user_id: user_id, notes: notes)
+    JournalDetail.create!(journal: journal, property: 'line_item', prop_key: '1', value: 'Pads: 1 × $45.00')
+    JournalDetail.create!(journal: journal, property: 'line_item', prop_key: '1', old_value: 'Pads: 1 × $45.00', value: 'Pads: 2 × $45.00')
+    JournalDetail.create!(journal: journal, property: 'line_item', prop_key: '1', old_value: 'Pads: 2 × $45.00')
+    JournalDetail.create!(journal: journal, property: 'attr', prop_key: 'done_ratio', old_value: '0', value: '10')
+    journal.update_columns(created_on: created_on)
+    journal
+  end
+
+  def activity_ids(from = nil, to = nil, **options)
+    LineItemJournal.find_events('line_items', User.find(2), from, to, options).map(&:id)
+  end
+
+  def test_activity_event
+    allow(:view_line_items)
+    journal = line_item_journal
+    event = LineItemJournal.find_events('line_items', User.find(2), nil, nil, {}).first
+    assert_equal journal.id, event.id
+    assert_equal "Bug #1 line items: #{@issue.subject}", event.event_title
+    assert_equal "Line item Pads: 1 × $45.00 added\nLine item changed from Pads: 1 × $45.00 to Pads: 2 × $45.00\n" \
+                 'Line item deleted (Pads: 2 × $45.00)', event.event_description
+    assert_equal [User.find(2), @issue, @issue.project], [event.event_author, event.event_group, event.project]
+  end
+
+  def test_activity_filters
+    allow(:view_line_items)
+    old = line_item_journal(created_on: 5.days.ago)
+    other = line_item_journal(user_id: 3)
+    assert_equal [other.id, old.id], activity_ids
+    assert_equal [other.id], activity_ids(1.day.ago, 1.day.from_now)
+    assert_equal [old.id], activity_ids(author: User.find(2))
+    assert_equal [other.id], activity_ids(limit: 1)
+    assert_equal [other.id, old.id], activity_ids(project: Project.find(1))
+    assert_empty activity_ids(project: Project.find(2))
+  end
+
+  def test_activity_needs_view_line_items_and_the_issue
+    line_item_journal
+    assert_empty activity_ids
+    allow(:view_line_items)
+    assert_equal 1, activity_ids.size
+    @issue.update_columns(is_private: true, author_id: 1, assigned_to_id: nil)
+    Role.find(1).update!(issues_visibility: 'default')
+    assert_empty activity_ids
+  end
+
+  def test_activity_counts_for_a_projects_last_activity
+    allow(:view_line_items)
+    time = 1.day.from_now.change(usec: 0)
+    line_item_journal(created_on: time)
+    # redmine_qbo's documents, which this also asks for, have their own test
+    fetcher = Redmine::Activity::Fetcher.new(User.find(2))
+    fetcher.scope = %w[issues line_items]
+    assert_equal time, fetcher.events(nil, nil, last_by_project: true).to_h[1]
+  end
+
   # ---- billing when the issue is closed ----
 
   def test_closing_an_issue_with_unbilled_lines_bills_them

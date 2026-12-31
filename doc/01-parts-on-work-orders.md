@@ -8,6 +8,8 @@ Parts and other extras that come up during a job, and weren't on the estimate, a
 2. In the **Line Items** section, add a row for each part or service: pick the product/service, then fill in the description, quantity and unit price.
 3. Save. The running total is shown as you go.
 
+Line items added, changed or removed later show in the work order's history. They're also on the **Activity** page as **Line items**, with who did it and when. If you don't see them there, tick **Line items** on the right and click **Apply**. Line items entered while creating a work order aren't listed.
+
 ## When the work order is closed
 
 The line items that haven't been billed yet become a new QuickBooks estimate for the customer:

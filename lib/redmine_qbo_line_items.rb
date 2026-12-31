@@ -16,6 +16,7 @@ module RedmineQboLineItems
       Issue.prepend LineItems::Patches::IssuePatch
       Journal.prepend LineItems::Patches::JournalPatch
       IssuesHelper.prepend LineItems::Patches::IssuesHelperPatch
+      Redmine::Activity::Fetcher.prepend LineItems::Patches::ActivityFetcherPatch
 
       # Hooks
       LineItems::Hooks::ViewHookListener

@@ -39,6 +39,9 @@ Redmine::Plugin.register :redmine_qbo_lineitems do
   permission :add_line_items, { items: [:autocomplete] }, global: true
   permission :edit_line_items, { items: [:autocomplete] }, global: true
   permission :delete_line_items, {}, global: true
+
+  # Added, changed and removed line items on the activity page, for users who may view line items
+  activity_provider :line_items, class_name: 'LineItemJournal'
 end
 
 RedmineQboLineItems.setup

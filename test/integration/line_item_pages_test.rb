@@ -254,4 +254,33 @@ class LineItemPagesTest < Redmine::IntegrationTest
     get '/items/autocomplete', params: { q: 'brake' }
     assert_response :success
   end
+
+  # ---- activity ----
+
+  def test_activity_shows_line_item_changes
+    login(:view_line_items, :add_line_items)
+    patch '/issues/1', params: { issue: { line_items_attributes: {
+      '0' => { description: 'Brake <pads>', quantity: '2', unit_price: '45' }
+    } } }
+    journal = @issue.journals.order(:id).last
+    ['/activity', '/projects/ecookbook/activity', '/activity?user_id=2', '/users/2'].each do |page|
+      get page
+      assert_response :success
+      assert_select "dt.icon-list a[href='/issues/1#change-#{journal.id}']", { count: 1, text: /#1 line items: / }, page
+      assert_select 'dd .description', { text: 'Line item Brake <pads>: 2 × $45.00 added' }, page
+    end
+    get '/activity'
+    assert_select 'input[name=show_line_items][checked]'
+    assert_select 'dt.icon-list use[href*=?]', 'icon--list'
+    get '/activity.atom', params: { show_line_items: 1 }
+    assert_response :success
+    assert_includes response.body, '45.00 added'
+
+    login
+    ['/activity', '/projects/ecookbook/activity'].each do |page|
+      get page
+      assert_select 'input[name=show_line_items]', 0
+      assert_select 'dt.icon-list', 0
+    end
+  end
 end

@@ -15,6 +15,9 @@ en:
   label_description: "Description"
   label_line_item: "Line item"
   label_line_items: "Line Items"
+  # Activity page
+  label_line_item_plural: "Line items"
+  label_activity_line_items: "%{issue} line items: %{subject}"
   label_price: "Unit Price"
   label_qty: "Quantity"
   label_remove: "Remove"

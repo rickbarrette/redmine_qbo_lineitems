@@ -1,0 +1,15 @@
+<%# A row of the line items table's footer. With split: true its billed and unbilled parts go in the two middle columns.
+    Locals: label, total, billed, split, and optionally subtask: true with its depth below the first subtasks %>
+<% subtask = local_assigns[:subtask] %>
+<% billed = billed.to_f.round(2) %>
+<% unbilled = (total.to_f - billed).round(2) %>
+<tr class="<%= subtask ? 'line-items-subtask-total' : 'line-items-sum' %>" style="--li-depth: <%= local_assigns[:depth].to_i %>">
+  <td<%= ' colspan=3'.html_safe unless split %>>
+    <span class="line-items-total-label"><%= label %></span>
+  </td>
+  <% if split %>
+    <td class="line-items-billed-amount" data-label="<%= l(:label_billed) %>"><%= number_to_currency(billed) if billed > 0 %></td>
+    <td class="line-items-unbilled-amount" data-label="<%= l(:label_unbilled) %>"><%= number_to_currency(unbilled) if unbilled > 0 %></td>
+  <% end %>
+  <td class="line-items-total-amount"><%= number_to_currency(total) %></td>
+</tr>

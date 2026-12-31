@@ -25,6 +25,10 @@ Line items added later and closed again make another estimate, so nothing is bil
 
 Those line items are marked **Billed**. Closing the work order later only sends the ones added since.
 
+When only some of the line items on a work order and its subtasks are billed, the totals have two more columns: how much is **Billed** and how much is still **Unbilled**.
+
+When subtasks have line items, each subtask is listed above the running total with what it adds. Subtasks you don't have access to are added up as **Other issues**.
+
 ## Getting them on the invoice
 
 On the invoice, use [Import time & estimates](doc:qbo/invoices#importing-time-and-estimates) and tick the estimate.

@@ -36,7 +36,7 @@ class LineItemPagesTest < Redmine::IntegrationTest
     assert_select 'table.line-items-table td', text: 'Brake pads'
     assert_select 'table.line-items-table tfoot', text: /\$210\.00/
     # The whole tree: these lines and the subtasks'
-    assert_select 'table.line-items-table tfoot', text: /\(\$410\.00\)/
+    assert_select 'table.line-items-table tfoot', text: /\$410\.00/
   end
 
   def test_line_items_are_hidden_without_view_line_items
@@ -172,6 +172,78 @@ class LineItemPagesTest < Redmine::IntegrationTest
     login(:view_line_items)
     get '/issues/1'
     assert_select 'table.line-items-table .line-item-billed-badge', 1
+  end
+
+  def footer_rows
+    css_select('table.line-items-table tfoot tr').map { |row| row.css('td').map { |cell| cell.text.squish } }
+  end
+
+  def test_totals_split_billed_and_unbilled
+    add_line(@issue, 'Billed line', 1, 10, billed: true)
+    add_line(@issue, 'Unbilled line', 1, 90)
+    child = Issue.generate!(project_id: 1, parent_issue_id: 1)
+    add_line(child, 'Billed labor', 1, 200, billed: true)
+    add_line(child, 'Unbilled labor', 1, 25)
+    login(:view_line_items)
+    get '/issues/1'
+    assert_equal [['', 'Billed', 'Unbilled', ''], ['Total', '$10.00', '$90.00', '$100.00'],
+                  ["Bug ##{child.id}: #{child.subject}", '$200.00', '$25.00', '$225.00'],
+                  ['Running Total', '$210.00', '$115.00', '$325.00']], footer_rows
+  end
+
+  def test_totals_are_not_split_when_all_or_none_are_billed
+    line = add_line(@issue)
+    login(:view_line_items)
+    get '/issues/1'
+    assert_select 'table.line-items-table tfoot'
+    assert_select '.line-items-billed-amount', 0
+
+    line.update_columns(billed: true)
+    get '/issues/1'
+    assert_select '.line-items-billed-amount', 0
+  end
+
+  # The parent has no lines of its own, only its subtask does
+  def test_running_total_without_own_lines
+    child = Issue.generate!(project_id: 1, parent_issue_id: 1)
+    add_line(child, 'Billed labor', 1, 200, billed: true)
+    add_line(child, 'Unbilled labor', 1, 25)
+    login(:view_line_items)
+    get '/issues/1'
+    assert_equal ["Bug ##{child.id}: #{child.subject}", 'Running Total'], footer_rows.drop(1).map(&:first)
+  end
+
+  # A subtask that's all billed, or not at all, says so when the running total is some of each
+  def test_subtasks_say_whether_they_are_billed
+    add_line(Issue.generate!(project_id: 1, parent_issue_id: 1), 'Rotor', 1, 200, billed: true)
+    add_line(Issue.generate!(project_id: 1, parent_issue_id: 1), 'Fluid', 1, 25)
+    login(:view_line_items)
+    get '/issues/1'
+    assert_equal [['$200.00', '', '$200.00'], ['', '$25.00', '$25.00'], ['$200.00', '$25.00', '$225.00']],
+                 footer_rows.drop(1).map { |row| row.drop(1) }
+  end
+
+  def test_running_total_lists_each_subtask
+    add_line(@issue, 'Brake pads', 1, 10)
+    child = Issue.generate!(project_id: 1, parent_issue_id: 1, subject: 'Front Brakes')
+    add_line(child, 'Rotor', 2, 100)
+    grandchild = Issue.generate!(project_id: 1, parent_issue_id: child.id, subject: 'Bleed Brakes')
+    add_line(grandchild, 'Fluid', 1, 25)
+    Issue.generate!(project_id: 1, parent_issue_id: 1, subject: 'No line items')
+    # Not visible to jsmith: counted, but not named
+    hidden = Issue.generate!(project_id: 1, parent_issue_id: 1, subject: 'Secret work', author_id: 1, is_private: true)
+    add_line(hidden, 'Hidden part', 1, 5)
+    Role.find(1).update!(issues_visibility: 'default')
+    login(:view_line_items)
+    get '/issues/1'
+    rows = css_select('table.line-items-table tfoot tr.line-items-subtask-total').map { |row| row.text.squish }
+    assert_equal 3, rows.size
+    assert_match(/##{child.id}: Front Brakes \$200\.00/, rows[0])
+    assert_match(/##{grandchild.id}: Bleed Brakes \$25\.00/, rows[1])
+    assert_equal 'Other issues $5.00', rows[2]
+    # The grandchild is indented under its parent
+    assert_equal %w[0 1 0], css_select('.line-items-subtask-total').map { |row| row['style'][/\d+/] }
+    assert_select 'table.line-items-table tfoot', text: /\$240\.00/
   end
 
   def test_item_search_needs_add_or_edit

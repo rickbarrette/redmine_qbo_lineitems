@@ -252,6 +252,29 @@ table.list.line-items-table td:nth-child(n+2) {
   pointer-events: auto;
 }
 
+/* Totals on the issue page. Labels sit next to the total, or on the left when it's broken down in columns */
+.line-items-sum td {
+  font-weight: 700;
+}
+
+table.list.line-items-table tfoot:not(.line-items-breakdown) td:first-child {
+  text-align: right;
+}
+
+.line-items-subtask-total .line-items-total-label {
+  display: block;
+  padding-left: calc(16px + var(--li-depth, 0) * 16px);
+}
+
+.line-items-split-header td {
+  font-size: .85em;
+  color: var(--li-muted);
+}
+
+.line-items-table .line-items-billed-amount {
+  color: #108000;
+}
+
 /* Item suggestions: no wider than the screen, long descriptions wrap */
 .ui-autocomplete.line-item-suggestions {
   max-width: calc(100vw - 16px);
@@ -391,5 +414,37 @@ table.list.line-items-table td:nth-child(n+2) {
   .line-items-table:not(.line-items-editor) tfoot td {
     display: block;
     width: auto;
+  }
+
+  /* The label and total, with the billed and unbilled parts on a line under them */
+  .line-items-table:not(.line-items-editor) .line-items-breakdown tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 2px 14px;
+  }
+
+  .line-items-table:not(.line-items-editor) .line-items-breakdown td {
+    padding: 0;
+  }
+
+  .line-items-table:not(.line-items-editor) .line-items-breakdown td:first-child { grid-area: 1 / 1 / 2 / 3; }
+  .line-items-table:not(.line-items-editor) .line-items-breakdown td.line-items-total-amount { grid-area: 1 / 3; }
+
+  .line-items-table:not(.line-items-editor) .line-items-breakdown td[data-label] {
+    grid-row: 2;
+    text-align: left;
+    font-size: .9em;
+    font-weight: 400;
+  }
+
+  .line-items-table:not(.line-items-editor) .line-items-breakdown td[data-label]::before { margin-right: 4px; }
+  .line-items-table:not(.line-items-editor) .line-items-subtask-total td.line-items-billed-amount,
+  .line-items-table:not(.line-items-editor) .line-items-subtask-total td.line-items-billed-amount:empty + td {
+    padding-left: calc(16px + var(--li-depth, 0) * 16px);
+  }
+
+  .line-items-table:not(.line-items-editor) .line-items-breakdown td[data-label]:empty,
+  .line-items-table:not(.line-items-editor) .line-items-breakdown tr.line-items-split-header {
+    display: none;
   }
 }

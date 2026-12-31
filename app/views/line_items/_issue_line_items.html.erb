@@ -4,16 +4,17 @@
   <p><strong><%= t :label_line_items  %></strong></p>
 
   <% total = 0 %>
+  <% billed = 0 %>
 
-  <% if issue.line_items.any?%>
-
-    <table class="list line-items-table">
+  <table class="list line-items-table">
+    <colgroup><col style="width:70%;"><col style="width:10%;"><col style="width:10%;"><col style="width:10%;"></colgroup>
+    <% if issue.line_items.any?%>
       <thead>
         <tr>
-          <th style="width:70%;"><%= t :label_description %></th>
-          <th style="width:10%;"><%= t :label_qty %></th>
-          <th style="width:10%;"><%= t :label_price %></th>
-          <th style="width:10%;"><%= t :label_total %></th>
+          <th><%= t :label_description %></th>
+          <th><%= t :label_qty %></th>
+          <th><%= t :label_price %></th>
+          <th><%= t :label_total %></th>
         </tr>
       </thead>
 
@@ -22,6 +23,7 @@
         <% issue.line_items.each do |item| %>
           <% line_total = item.quantity.to_f * item.unit_price.to_f %>
           <% total += line_total %>
+          <% billed += line_total if item.billed? %>
 
           <tr>
             <td data-label="<%= t :label_description %>">
@@ -40,25 +42,38 @@
 
       <% end %>
 
-      <tfoot>
-        <% if issue.line_items.any?%>
-          <tr>
-            <td colspan="3" style="text-align:right;"><strong><%= t :label_total %></strong></td>
-            <td>
-              <strong><%= number_to_currency(total) %></strong>
-            </td>
+      <%# Subtasks and billed amounts are for staff, not customers on a share link %>
+      <% staff = User.current.logged? %>
+      <% descendants_total = issue.descendant_line_items_total %>
+      <% subtasks = staff && descendants_total > 0 ? issue.descendant_line_items_totals : [] %>
+      <% running_total = (total + descendants_total).to_f.round(2) %>
+      <% running_billed = (billed + (descendants_total > 0 ? issue.descendant_line_items_billed_total : 0)).to_f.round(2) %>
+      <%# Only when some of it is billed and some isn't %>
+      <% split = staff && running_billed > 0 && running_billed < running_total %>
+
+      <tfoot class="<%= 'line-items-breakdown' if split || subtasks.any? %>">
+        <% if split %>
+          <tr class="line-items-split-header">
+            <td></td>
+            <td><%= l(:label_billed) %></td>
+            <td><%= l(:label_unbilled) %></td>
+            <td></td>
           </tr>
         <% end %>
 
-      <% if issue.descendant_line_items_total > 0 %>
-        <tr>
-          <td colspan="3" style="text-align:right;"><strong><%= t :label_running_total %></strong></td>
-          <td>
-            <strong>(<%= number_to_currency(issue.descendant_line_items_total + total) %>)</strong>
-          </td>
-        </tr>
-      <% end %>
-    </tfoot>
+        <% if issue.line_items.any? %>
+          <%= render 'line_items/total_row', label: l(:label_total), total: total, billed: billed, split: split %>
+        <% end %>
+
+        <% subtasks.each do |subtask, subtask_total, subtask_billed, depth| %>
+          <%= render 'line_items/total_row', label: subtask ? link_to_issue(subtask, truncate: 60) : l(:label_line_items_other_issues),
+                                             total: subtask_total, billed: subtask_billed, split: split, subtask: true, depth: depth %>
+        <% end %>
+
+        <% if descendants_total > 0 %>
+          <%= render 'line_items/total_row', label: l(:label_running_total), total: running_total, billed: running_billed, split: split %>
+        <% end %>
+      </tfoot>
   </table>
 </div>
 <% end %>

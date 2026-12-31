@@ -93,6 +93,28 @@ module LineItems
           descendant_line_items.sum(:line_total)
         end
 
+        # The part of descendant_line_items_total that's billed already
+        def descendant_line_items_billed_total
+          descendant_line_items.where(billed: true).sum(:line_total)
+        end
+
+        # What each issue below this one adds to descendant_line_items_total, in tree order:
+        # [[issue, total, billed total, depth], ...]. The depth counts the listed issues it's below. Issues the user
+        # can't see are added up in a last row without an issue.
+        def descendant_line_items_totals(user = User.current)
+          totals = descendant_line_items.group(:issue_id).sum(:line_total)
+          billed = descendant_line_items.where(billed: true).group(:issue_id).sum(:line_total)
+          above = []
+          rows = descendants.visible(user).where(id: totals.select { |_, total| total > 0 }.keys).order(:lft).map do |issue|
+            above.pop while above.any? && above.last.rgt < issue.lft
+            above << issue
+            [issue, totals.delete(issue.id), billed.delete(issue.id) || 0, above.size - 1]
+          end
+          hidden_total = totals.values.sum
+          rows << [nil, hidden_total, billed.values.sum, 0] if hidden_total > 0
+          rows
+        end
+
         # Applies line item changes from the issue form, enforcing permissions on the server (the form
         # hides buttons, but a request can be crafted by hand or sent through the API):
         # - new lines need "Add line items", changes need "Edit line items", removals need "Delete line items"

@@ -41,6 +41,8 @@ A how-to guide for shop staff is in [doc/](doc/). redmine_qbo's `{{qbo_doc_index
 *   **Partial Billing:** redmine_qbo's **Bill Now** on an open issue bills its line items so far to an estimate. Billed lines are marked and locked, so closing the issue only bills the ones added since. Needs redmine_qbo 2026.12.30+ (the `:qbo_bill_issue` hook).
 
 *   **No Follow-ups:** These estimates stay off redmine_qbo's list of estimates to follow up, however long the job runs. Needs redmine_qbo 2026.12.36+.
+
+*   **Billed vs Unbilled Totals:** When only some of the work is billed, the issue's totals show how much is billed and how much isn't. The running total lists what each subtask adds.
     
 
 ### Why Estimates?

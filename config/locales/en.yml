@@ -23,4 +23,6 @@ en:
 
   
   label_billed: "Billed"
+  label_unbilled: "Unbilled"
+  label_line_items_other_issues: "Other issues"
   text_line_item_billed: "Already added to a QuickBooks estimate, so it can't be changed or removed."
